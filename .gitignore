@@ -1,0 +1,25 @@
+# Environment files (ignore all .env variants while retaining .env.example templates)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Backend / Java / Maven
+target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# Frontend / Node / Vite / TypeScript
+node_modules/
+dist/
+dist-ssr/
+coverage/
+*.tsbuildinfo
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

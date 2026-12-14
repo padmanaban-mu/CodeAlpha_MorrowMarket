@@ -1,0 +1,272 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --mm-bg: #F2EEE4;
+  --mm-forest: #243B2C;
+  --mm-sage: #829078;
+  --mm-terracotta: #C4775A;
+  --mm-surface: #E2D7C5;
+  --mm-border: rgba(36, 59, 44, 0.14);
+}
+
+@layer base {
+  html {
+    background-color: var(--mm-bg);
+    color: var(--mm-forest);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    line-height: 1.55;
+    font-size-adjust: from-font;
+    background-color: var(--mm-bg);
+    color: var(--mm-forest);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size-adjust: from-font;
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--mm-terracotta);
+    outline-offset: 2px;
+  }
+
+  input[type='radio'],
+  input[type='checkbox'] {
+    accent-color: var(--mm-forest);
+  }
+}
+
+@layer components {
+  .mm-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-medium text-linen transition-colors hover:bg-forest/90 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .mm-btn-terracotta {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-terracotta px-6 py-3 text-sm font-medium text-linen transition-colors hover:bg-terracotta/90 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .mm-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-forest/25 bg-linen px-6 py-3 text-sm font-medium text-forest transition-colors hover:bg-sand/70 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .mm-surface-card {
+    @apply rounded-2xl border border-forest/15 bg-sand/45 shadow-card;
+  }
+
+  .mm-eyebrow {
+    @apply font-sans text-xs font-semibold uppercase tracking-[0.18em] text-forest/70;
+  }
+
+  .mm-breadcrumb > ol {
+    @apply flex flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm text-forest/75;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mm-breadcrumb > ol > li {
+    @apply inline-flex items-center;
+  }
+
+  .mm-breadcrumb > ol > li + li::before {
+    content: "/" / "";
+    @apply mr-2 text-forest/40 select-none;
+  }
+}
+
+/* Semantic indeterminate progress spinner (adapted for Morrow Market tokens) */
+@property --arc-start {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --arc-end {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --progress-dash-animation {
+  syntax: '*';
+  inherits: false;
+  initial-value: , mm-progress-dash 2.6s ease-in-out infinite;
+}
+
+progress.mm-spinner:indeterminate::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.mm-spinner:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+
+progress.mm-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.mm-spinner:indeterminate {
+  --_from: calc(90deg + var(--arc-start, 0deg));
+  --_to: calc(90deg + var(--arc-end, 158deg));
+  --size: 40px;
+  --thickness: 3px;
+  --spinner-color: #243B2C;
+  --track-color: #E2D7C5;
+  --_used-spinner-duration: 1.4s;
+
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  appearance: none;
+  background: conic-gradient(
+      from var(--_from),
+      var(--spinner-color) calc(var(--_to) - var(--_from)),
+      transparent 0
+    )
+    var(--track-color);
+  animation:
+    mm-progress-spin var(--_used-spinner-duration) linear infinite
+    var(--progress-dash-animation, );
+}
+
+@supports (background-clip: border-area) {
+  progress.mm-spinner:indeterminate {
+    background-clip: border-area;
+    border: var(--thickness) solid transparent;
+    background-origin: border-box;
+  }
+}
+
+@supports not (background-clip: border-area) {
+  progress.mm-spinner:indeterminate {
+    --clip-boundary: calc(100% - var(--thickness));
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--clip-boundary),
+      black var(--clip-boundary)
+    );
+    border: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  progress.mm-spinner:indeterminate {
+    forced-color-adjust: none;
+    --spinner-color: CanvasText;
+    --track-color: Canvas;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.mm-spinner:indeterminate {
+    --_used-spinner-duration: 6s;
+    --progress-dash-animation: ;
+    --arc-end: 158deg;
+  }
+}
+
+@keyframes mm-progress-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes mm-progress-dash {
+  from {
+    --arc-start: 0deg;
+    --arc-end: 3deg;
+  }
+  50% {
+    --arc-start: 100deg;
+    --arc-end: 358deg;
+  }
+  to {
+    --arc-start: 360deg;
+    --arc-end: 363deg;
+  }
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgba(36, 59, 44, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive admin data table */
+.mm-table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.mm-admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+@container (width < 680px) {
+  .mm-admin-table,
+  .mm-admin-table thead,
+  .mm-admin-table tbody,
+  .mm-admin-table tr,
+  .mm-admin-table th,
+  .mm-admin-table td {
+    display: block;
+  }
+
+  .mm-admin-table thead {
+    display: none;
+  }
+
+  .mm-admin-table tbody tr {
+    margin-block-end: 0.875rem;
+    border: 1px solid rgba(36, 59, 44, 0.16);
+    border-radius: 0.875rem;
+    background-color: #F2EEE4;
+    padding: 0.875rem 1rem;
+  }
+
+  .mm-admin-table tbody th,
+  .mm-admin-table tbody td {
+    border: 0;
+    padding: 0.35rem 0;
+    text-align: left;
+  }
+
+  .mm-admin-table tbody th {
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.35rem;
+    border-bottom: 1px solid rgba(36, 59, 44, 0.1);
+  }
+
+  .mm-admin-table tbody td::before {
+    content: attr(data-label) ": ";
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: rgba(36, 59, 44, 0.65);
+    margin-right: 0.35rem;
+  }
+}
