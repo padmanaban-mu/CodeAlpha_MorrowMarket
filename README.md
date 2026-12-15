@@ -2,18 +2,22 @@
 
 > **Find your everyday, beautifully.**
 
-A full-stack E-commerce web application built with **React, TypeScript, Tailwind CSS, Spring Boot, Spring Security, Spring Data JPA, Flyway, and PostgreSQL 16**. Developed for the CodeAlpha Full-Stack Development Internship across every mandatory requirement: catalog browsing, product details, user registration and authentication, persistent shopping cart, transactional checkout, order lifecycle management, and an administrative management console.
+**CodeAlpha Full-Stack Development Internship — Task 1: Simple E-commerce Store**
+
+**Morrow Market** is the full-stack e-commerce web application built for the CodeAlpha *Simple E-commerce Store* assignment (Task 1). It implements every required storefront, customer account, transactional checkout, and administrative management capability using **React, TypeScript, Tailwind CSS, Spring Boot, Spring Security, Spring Data JPA, Flyway, and PostgreSQL 16**.
 
 ---
 
 ## Key Features
 
-- **Product Catalog, Search & Filters**: Paginated storefront listing with keyword search (`name`, `description`, `SKU`), category filtering, price range filtering, stock availability filtering, and sorting (`newest`, `price_asc`, `price_desc`, `name_asc`), with INR (`₹`) pricing and local hero photography.
-- **Customer Registration & Authentication**: Customer account registration (`BCrypt` password hashing), stateless JWT authentication, persistent session hydration (`GET /api/v1/auth/me`), safe return-URL redirect preservation, and strict `CUSTOMER` vs `ADMIN` role separation.
-- **Shopping Cart & Checkout**: Server-persisted cart backed by PostgreSQL with stock checks, unavailable-item flagging, INR shipping logic (free shipping at or above `₹999.00`, flat `₹49.00` below `₹999.00`), saved shipping addresses, and atomic transactional checkout (`SIMULATED_CARD` and `CASH_ON_DELIVERY`) with pessimistic row locking (`FOR UPDATE`).
-- **Order Management & Cancellation**: Customer order history and immutable purchase-time receipt snapshots (product name, SKU, unit price, quantity, shipping address), `PENDING` customer cancellation with single stock restoration and `SIMULATED_CARD` refund status transition.
+- **Product Catalog, Search, Filtering & Sorting**: Paginated storefront listing (`/products`) with keyword search (`name`, `description`, `SKU`), category filtering (`categoryId` / `categorySlug`), price range filtering (`minPrice` / `maxPrice`), stock availability filtering (`inStockOnly`), and sorting (`newest`, `price_asc`, `price_desc`, `name_asc`), with INR (`₹`) currency formatting and local hero photography (`frontend/public/images/hero-everyday-living.jpg`).
+- **Product Details**: Dedicated detail page (`/products/:id`) showing product description, category, SKU, live stock count, quantity selector, and authenticated add-to-cart action.
+- **Customer Registration & Authentication**: Customer registration and sign-in (`/register`, `/login`) with `BCryptPasswordEncoder(10)` password hashing, stateless HS256 JWT authentication, persistent session hydration (`GET /api/v1/auth/me`), safe internal return-URL redirect preservation, and strict `CUSTOMER` vs `ADMIN` role separation.
+- **Shopping Cart**: Server-persisted cart (`/cart`) backed by PostgreSQL with stock checks, unavailable/out-of-stock item flagging, quantity updates, and item removal.
+- **Checkout & Order Processing**: Atomic `@Transactional` checkout (`/checkout`) supporting saved addresses or inline shipping addresses (with optional save-to-account), INR shipping calculation (free shipping at or above `₹999.00`, flat `₹49.00` below `₹999.00`), `SIMULATED_CARD` and `CASH_ON_DELIVERY` payment methods, and pessimistic row locking (`PESSIMISTIC_WRITE` / `FOR UPDATE`) to prevent overselling and duplicate submissions.
 - **Customer Account & Address Management**: Profile overview and saved delivery address CRUD (`/account`) enforcing single-default-address consistency.
-- **Admin Console**: Dedicated `/admin` workspace featuring database-derived dashboard metrics (`/admin`), product CRUD, availability toggles & soft deletion (`/admin/products`), category CRUD (`/admin/categories`), inventory stock adjustments (`/admin/inventory`), and state-machine order progression (`PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED` or `CANCELLED`) (`/admin/orders`).
+- **Order History & Cancellation**: Paginated customer order history (`/orders`) and immutable purchase-time receipt snapshots (`/orders/:id` preserving product name, SKU, unit price, quantity, and shipping address), plus customer cancellation for `PENDING` orders with single stock restoration and `PAID → REFUNDED` payment status transition for `SIMULATED_CARD`.
+- **Admin Console**: Role-protected `/admin` workspace featuring database-derived dashboard metrics (`/admin`), product CRUD, availability toggles, and soft deletion (`/admin/products`), category CRUD (`/admin/categories`), inventory inspection and stock adjustments (`/admin/inventory`), and state-machine order progression (`PENDING → CONFIRMED → PROCESSING → SHIPPED → DELIVERED`, with `CANCELLED` permitted from `PENDING`, `CONFIRMED`, or `PROCESSING`) (`/admin/orders`).
 
 ---
 
@@ -21,11 +25,11 @@ A full-stack E-commerce web application built with **React, TypeScript, Tailwind
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, React Router, Axios, Lucide React |
-| **Backend** | Java 21, Spring Boot 3.4, Spring Security, Spring Data JPA (Hibernate 6.6), Spring Boot Actuator, JJWT (`0.12.6`), Jakarta Validation |
-| **Database & Migrations** | PostgreSQL 16, Flyway (`V1__init_schema.sql`, `V2__seed_categories_and_products.sql`) |
-| **Testing** | JUnit 5, Mockito, Spring MockMvc, H2 (`MODE=PostgreSQL` test profile) + PostgreSQL 16 verification; Vitest, React Testing Library |
-| **Tooling** | Apache Maven, Docker Compose (`postgres:16-alpine`), npm |
+| **Frontend** | React 18 (`18.3.1`), TypeScript (`5.6.3`), Vite (`6.0.7`), Tailwind CSS (`3.4.17`), React Router DOM (`6.28.1`), Axios (`1.7.9`), Lucide React (`0.468.0`) |
+| **Backend** | Java 21, Spring Boot `3.4.5`, Spring Security, Spring Data JPA (Hibernate), Spring Boot Actuator, JJWT (`0.12.6`), Jakarta Validation |
+| **Database & Migrations** | PostgreSQL 16 (`postgres:16-alpine`), Flyway (`flyway-core`, `flyway-database-postgresql`) with `V1__init_schema.sql` & `V2__seed_categories_and_products.sql`, `hibernate.ddl-auto=validate` |
+| **Testing** | Backend: JUnit 5, Mockito, Spring MockMvc, Spring Security Test, H2 (`MODE=PostgreSQL` test profile)<br>Frontend: Vitest (`2.1.8`), React Testing Library (`16.1.0`), `@testing-library/jest-dom` (`6.6.3`), jsdom (`25.0.1`) |
+| **Tooling** | Apache Maven 3.9+, Docker Desktop / Docker Compose, Node.js 20+ & npm, PostCSS, Autoprefixer |
 
 ---
 
@@ -52,25 +56,26 @@ PostgreSQL 16 (Flyway V1/V2, hibernate.ddl-auto=validate)
 
 ```text
 .
-├── .env.example                 # Root environment template (never commit .env)
-├── .gitignore                   # Excludes .env, .env.*, build outputs, dependencies
-├── docker-compose.yml           # PostgreSQL 16 service configuration
+├── .env.example                           # Root environment template for Docker Compose & backend reference
+├── .gitignore                             # Excludes .env, .env.*, build outputs, and dependencies
+├── docker-compose.yml                     # PostgreSQL 16 service configuration (codealpha-ecommerce-postgres)
 ├── README.md
 ├── backend/
-│   ├── .env.example             # Backend environment template
-│   ├── pom.xml                  # Maven build configuration
+│   ├── .env.example                       # Backend-only environment variable template
+│   ├── pom.xml                            # Maven build configuration (Spring Boot 3.4.5, Java 21)
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/codealpha/ecommerce/
-│       │   │   ├── config/      # Security, CORS, properties, admin bootstrap
-│       │   │   ├── controller/  # Customer & admin REST controllers (/api/v1/**)
-│       │   │   ├── dto/         # Validated request & response records
-│       │   │   ├── entity/      # JPA entities & status enums
-│       │   │   ├── exception/   # GlobalExceptionHandler & typed exceptions
-│       │   │   ├── repository/  # JPA repositories, locks, specifications
-│       │   │   ├── security/    # JwtService, filter, UserDetails, handlers
-│       │   │   ├── service/     # Transactional commerce & admin business logic
-│       │   │   └── util/        # SlugUtils, OrderNumberGenerator
+│       │   │   ├── EcommerceApplication.java
+│       │   │   ├── config/                # Security, CORS, AppProperties, AdminBootstrapConfig
+│       │   │   ├── controller/            # Customer & admin REST controllers (/api/v1/**)
+│       │   │   ├── dto/                   # Validated request & response records
+│       │   │   ├── entity/                # JPA entities & status/role/payment enums
+│       │   │   ├── exception/             # GlobalExceptionHandler & typed exceptions
+│       │   │   ├── repository/            # JPA repositories, locks, specifications
+│       │   │   ├── security/              # JwtService, filter, UserDetails, handlers
+│       │   │   ├── service/               # Transactional commerce & admin business logic
+│       │   │   └── util/                  # SlugUtils, OrderNumberGenerator, ShippingCalculator
 │       │   └── resources/
 │       │       ├── application.yml
 │       │       ├── application-dev.yml
@@ -78,21 +83,38 @@ PostgreSQL 16 (Flyway V1/V2, hibernate.ddl-auto=validate)
 │       │       └── db/migration/
 │       │           ├── V1__init_schema.sql
 │       │           └── V2__seed_categories_and_products.sql
-│       └── test/                # Unit & integration tests + application-test.yml
+│       └── test/
+│           ├── java/com/codealpha/ecommerce/
+│           │   ├── integration/           # Auth, Catalog, CommerceFlow, Admin integration tests
+│           │   └── unit/                  # AuthService, CorsConfig, JwtService, ShippingCalculator tests
+│           └── resources/
+│               └── application-test.yml   # H2 MODE=PostgreSQL test profile
 ├── frontend/
-│   ├── .env.example             # Frontend build/dev API URL template
+│   ├── .env.example                       # Frontend Vite API base URL template
+│   ├── index.html
 │   ├── package.json
-│   ├── vite.config.ts
 │   ├── tailwind.config.js
+│   ├── postcss.config.js
+│   ├── tsconfig.json
+│   ├── tsconfig.app.json
+│   ├── tsconfig.node.json
+│   ├── vite.config.ts
+│   ├── vitest.config.ts
+│   ├── public/
+│   │   ├── favicon.svg
+│   │   └── images/hero-everyday-living.jpg
 │   └── src/
-│       ├── components/          # Brand, layout, common, products, checkout, admin, routes
-│       ├── context/             # AuthContext, CartContext
-│       ├── pages/               # Customer & admin route pages
-│       ├── services/            # Axios client & API service modules
-│       ├── types/               # TypeScript DTO interfaces
-│       ├── utils/               # INR currency, order formatting, safe redirect
-│       └── __tests__/           # Vitest component & integration test suites
-└── docs/                        # Requirements, architecture, schema, API, UI, roadmap, testing
+│       ├── App.tsx
+│       ├── main.tsx
+│       ├── index.css
+│       ├── components/                    # Brand, layout, common, products, checkout, admin, routes
+│       ├── context/                       # AuthContext, CartContext, MainLandmarkContext
+│       ├── pages/                         # Customer & admin route pages
+│       ├── services/                      # Axios client & API service modules
+│       ├── types/                         # TypeScript DTO interfaces
+│       ├── utils/                         # INR currency, order formatting, safe redirect
+│       └── __tests__/                     # Vitest component & integration test suites
+└── docs/                                  # Requirements, architecture, schema, API, UI, roadmap, testing
 ```
 
 ---
@@ -100,83 +122,249 @@ PostgreSQL 16 (Flyway V1/V2, hibernate.ddl-auto=validate)
 ## Prerequisites
 
 - **Java 21 (JDK 21)**
-- **Apache Maven 3.9+**
+- **Apache Maven 3.9+** (installed globally on `PATH`; `backend/` does not include a Maven wrapper)
 - **Node.js 20+ & npm**
-- **Docker Desktop / Docker Compose** (or a local **PostgreSQL 16** installation)
+- **Docker Desktop with Docker Compose** (recommended for running PostgreSQL 16 via `docker-compose.yml`), **or a local PostgreSQL 16** installation
 
 ---
 
-## Local Setup & Environment Variables
+## Environment Setup
 
-1. Copy the root environment template to `.env`:
-   ```bash
-   cp .env.example .env
-   ```
-   *(On Windows PowerShell: `Copy-Item .env.example .env`)*
+Understanding how each environment file works prevents common startup issues:
 
-2. Replace every placeholder value in `.env` with your local/unique values:
-   - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`
-   - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` (must match `POSTGRES_USER` and `POSTGRES_PASSWORD`)
-   - `APP_JWT_SECRET`: Base64-encoded random key of at least 32 bytes / 256 bits (for example, `openssl rand -base64 32`)
-   - `APP_CORS_ALLOWED_ORIGINS`: Local frontend origin (`http://localhost:5173`)
-   - `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD`, `APP_ADMIN_FULL_NAME`: Initial admin bootstrap credentials
-   - `SPRING_PROFILES_ACTIVE=dev` for local development (`application.yml` defaults to `prod`)
+- **Docker Compose reads the root `.env` automatically** when run from the repository root (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`).
+- **Spring Boot does NOT automatically load `.env` or `backend/.env`** merely because the file exists on disk (`pom.xml` has no dotenv dependency). All backend environment variables (`SPRING_PROFILES_ACTIVE`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `APP_JWT_SECRET`, `APP_JWT_EXPIRATION_MS`, `APP_CORS_ALLOWED_ORIGINS`, `APP_ADMIN_*`) **must be exported into the shell/process environment** that starts the backend.
+- **Spring profile default**: `backend/src/main/resources/application.yml` sets `spring.profiles.default: prod`. For local development, you must set `SPRING_PROFILES_ACTIVE=dev` in your backend process environment.
+- **Frontend Vite environment (`frontend/.env`)**: Vite reads `frontend/.env` automatically when run from `frontend/`. In local development (`npm run dev`), `frontend/src/services/apiClient.ts` falls back to `http://localhost:8080/api/v1` if `VITE_API_BASE_URL` is unset, so `frontend/.env` is only needed locally if targeting a custom API host/port. For production builds (`npm run build`), `VITE_API_BASE_URL` **must** be set to a non-localhost URL (e.g., `https://<your-api-host>/api/v1`) or the built app will throw an error when initializing the API client.
+- **`backend/.env.example`** is provided as a reference template listing the backend-only variables; you do not need to duplicate secrets if you load from the root `.env`.
+- **Never commit real `.env` files or secrets.** `.gitignore` excludes `.env` and `.env.*` while retaining `*.env.example` templates in Git.
 
-3. Configure the frontend environment file when targeting a non-default backend URL:
-   ```bash
-   cp frontend/.env.example frontend/.env
-   ```
-   > **Production Note**: Production frontend builds (`npm run build`) require an explicit non-localhost `VITE_API_BASE_URL` (e.g., `https://<your-api-domain>/api/v1`) and will fail immediately if omitted. Production backend runs require `SPRING_PROFILES_ACTIVE=prod` and explicit non-localhost `APP_CORS_ALLOWED_ORIGINS`.
+### Environment Variable Reference (`.env.example`)
+
+| Variable | Purpose | Local Development Value |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Active Spring profile (`dev` or `prod`) | `dev` |
+| `POSTGRES_DB` | PostgreSQL database name for Docker Compose | `ecommerce_db` |
+| `POSTGRES_USER` | PostgreSQL user for Docker Compose | `ecommerce_user` |
+| `POSTGRES_PASSWORD` | PostgreSQL password (required by `docker-compose.yml`) | Set a strong local password |
+| `POSTGRES_PORT` | Host port mapped to PostgreSQL `5432` | `5432` |
+| `DB_URL` | JDBC connection URL for Spring Boot | `jdbc:postgresql://localhost:5432/ecommerce_db` |
+| `DB_USERNAME` | Database username for Spring Boot | Matches `POSTGRES_USER` |
+| `DB_PASSWORD` | Database password for Spring Boot | Matches `POSTGRES_PASSWORD` |
+| `APP_JWT_SECRET` | Base64-encoded HS256 signing key (≥ 32 bytes / 256 bits) | Generate randomly (see below) |
+| `APP_JWT_EXPIRATION_MS` | JWT validity duration in milliseconds | `86400000` (24 hours) |
+| `APP_CORS_ALLOWED_ORIGINS` | Comma-separated allowed frontend origins | `http://localhost:5173` |
+| `APP_ADMIN_EMAIL` | Initial `ADMIN` account email (bootstrapped if absent) | e.g., `admin@codealpha-store.local` |
+| `APP_ADMIN_PASSWORD` | Initial `ADMIN` account password | Set a strong local password |
+| `APP_ADMIN_FULL_NAME` | Initial `ADMIN` display name | `Store Administrator` |
+
+#### Generating `APP_JWT_SECRET`
+
+- **Bash (Linux / macOS / Git Bash):**
+  ```bash
+  openssl rand -base64 32
+  ```
+- **Windows PowerShell:**
+  ```powershell
+  $bytes = New-Object byte[] 32
+  [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  [Convert]::ToBase64String($bytes)
+  ```
 
 ---
 
-## Running Locally
+## Running the Project Locally
 
-### 1. Start PostgreSQL 16 via Docker Compose
+Follow these steps in order from a fresh clone.
+
+### 1. Clone the repository
+
+*(The submission repository name is `CodeAlpha_MorrowMarket`; if your remote still uses an earlier repository name, clone that URL and enter the cloned directory.)*
+
+```bash
+git clone https://github.com/padmanaban-mu/morrow-market.git
+cd morrow-market
+```
+
+### 2. Configure the root `.env` file
+
+Run from the **repository root**:
+
+- **Windows PowerShell:**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **Bash:**
+  ```bash
+  cp .env.example .env
+  ```
+
+Open `.env` and replace all placeholder values (`POSTGRES_PASSWORD`, `DB_PASSWORD`, `APP_JWT_SECRET`, `APP_ADMIN_PASSWORD`), keeping `SPRING_PROFILES_ACTIVE=dev` and `APP_CORS_ALLOWED_ORIGINS=http://localhost:5173` for local development. Ensure `DB_USERNAME` and `DB_PASSWORD` match `POSTGRES_USER` and `POSTGRES_PASSWORD`.
+
+### 3. Start PostgreSQL 16 via Docker Compose
+
+Run from the **repository root** (Docker Compose reads `.env` automatically):
+
 ```bash
 docker compose up -d postgres
 ```
-Wait until container `codealpha-ecommerce-postgres` reports `healthy`.
 
-### 2. Start the Spring Boot Backend
-Ensure the environment variables from `.env` are exported in your shell (including `SPRING_PROFILES_ACTIVE=dev` locally), then run:
+> **Alternative (Local PostgreSQL 16 without Docker):** Ensure a local PostgreSQL 16 server is running on port `5432` with a database and user matching `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in `.env`, then skip Step 4.
+
+### 4. Wait for the database health check
+
+Run from the **repository root** until the container status reports `healthy`:
+
+```bash
+docker compose ps
+```
+
+Or check the container health state directly:
+
+```bash
+docker inspect --format="{{.State.Health.Status}}" codealpha-ecommerce-postgres
+```
+
+### 5. Load backend environment variables into your terminal (Terminal 1)
+
+Because Spring Boot does not read `.env` automatically, load `.env` into your **Terminal 1** process from the **repository root** before starting Maven. Both snippets below safely handle spaces in values (such as `APP_ADMIN_FULL_NAME=Store Administrator`) and `=` characters inside Base64 secrets (`APP_JWT_SECRET`):
+
+- **Windows PowerShell (run from repository root):**
+  ```powershell
+  Get-Content .env | ForEach-Object {
+      $line = $_.Trim()
+      if ($line -and -not $line.StartsWith('#') -and $line.Contains('=')) {
+          $name, $value = $line -split '=', 2
+          $name = $name.Trim()
+          $value = $value.Trim()
+          if ($value.Length -ge 2 -and (($value.StartsWith('"') -and $value.EndsWith('"')) -or ($value.StartsWith("'") -and $value.EndsWith("'")))) {
+              $value = $value.Substring(1, $value.Length - 2)
+          }
+          [Environment]::SetEnvironmentVariable($name, $value, 'Process')
+      }
+  }
+  ```
+- **Bash (run from repository root):**
+  ```bash
+  while IFS='=' read -r key value || [ -n "$key" ]; do
+    key="${key#"${key%%[![:space:]]*}"}"
+    key="${key%"${key##*[![:space:]]}"}"
+    [ -z "$key" ] || [[ "$key" == \#* ]] && continue
+    value="${value%$'\r'}"
+    value="${value#"${value%%[![:space:]]*}"}"
+    if [[ ( "$value" == \"*\" && "$value" == *\" ) || ( "$value" == \'*\' && "$value" == *\' ) ]]; then
+      value="${value:1:${#value}-2}"
+    fi
+    export "$key=$value"
+  done < .env
+  ```
+
+### 6. Start the Spring Boot backend (Terminal 1)
+
+In the **same Terminal 1** where you loaded `.env`, navigate to `backend/` and start the server:
+
 ```bash
 cd backend
 mvn spring-boot:run
 ```
-- Flyway automatically executes `V1__init_schema.sql` and `V2__seed_categories_and_products.sql`.
-- Backend runs on `http://localhost:8080` (`/actuator/health` reports `UP`).
 
-### 3. Start the React Frontend
+- **Database migrations**: Flyway is enabled (`spring.flyway.enabled=true`) and automatically executes `V1__init_schema.sql` and `V2__seed_categories_and_products.sql` on startup.
+- **Admin bootstrap**: On startup, `AdminBootstrapConfig` creates the initial `ADMIN` user from `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD`, and `APP_ADMIN_FULL_NAME` if that email does not already exist in `users`.
+
+### 7. Configure frontend environment variables (if needed)
+
+If your backend runs on the default `http://localhost:8080`, this step is optional because local development defaults to `http://localhost:8080/api/v1`. To target a custom backend URL or port, copy `frontend/.env.example` to `frontend/.env` and edit `VITE_API_BASE_URL`:
+
+- **Windows PowerShell (from repository root):**
+  ```powershell
+  Copy-Item frontend/.env.example frontend/.env
+  ```
+- **Bash (from repository root):**
+  ```bash
+  cp frontend/.env.example frontend/.env
+  ```
+
+### 8. Install frontend dependencies (Terminal 2)
+
+Open a **second terminal**, navigate to `frontend/`, and install npm packages:
+
 ```bash
 cd frontend
 npm install
+```
+
+### 9. Start the Vite development server (Terminal 2)
+
+From `frontend/`:
+
+```bash
 npm run dev
 ```
-- Frontend dev server runs on `http://localhost:5173`.
+
+### 10. Access the running application
+
+- **Frontend (Storefront & Admin Console)**: `http://localhost:5173`
+- **Backend API Base URL**: `http://localhost:8080/api/v1`
+- **Backend Health Check**: `http://localhost:8080/actuator/health` (returns `{"status":"UP"}`)
 
 ---
 
 ## Testing & Build Verification
 
 ### Backend Tests (`H2` `MODE=PostgreSQL` Test Profile)
+
+Backend tests use `backend/src/test/resources/application-test.yml` (in-memory H2 in PostgreSQL compatibility mode with Flyway migrations enabled) and do not require an external `.env` or running Docker database.
+
+From `backend/`:
+
 ```bash
-cd backend
+mvn test
+```
+
+For full Maven lifecycle verification (compile, test, package, and verify):
+
+```bash
 mvn clean verify
 ```
 
-### Frontend Unit Tests, Type Check & Production Build
+### Frontend Tests, TypeScript Verification & Production Build
+
+From `frontend/`:
+
+1. **Run unit and component tests (Vitest + React Testing Library):**
+   ```bash
+   npm test
+   ```
+2. **Run TypeScript type-checking:**
+   ```bash
+   npx tsc -b
+   ```
+3. **Create a production build (`tsc -b && vite build`):**
+   Production builds require an explicit non-localhost `VITE_API_BASE_URL`.
+   - **Bash:**
+     ```bash
+     VITE_API_BASE_URL="https://<your-api-host>/api/v1" npm run build
+     ```
+   - **Windows PowerShell:**
+     ```powershell
+     $env:VITE_API_BASE_URL = "https://<your-api-host>/api/v1"
+     npm run build
+     Remove-Item Env:VITE_API_BASE_URL
+     ```
+
+### Backend Production Package Build
+
+From `backend/`:
+
 ```bash
-cd frontend
-npm test
-npx tsc -b
-VITE_API_BASE_URL="https://<your-api-host>/api/v1" npm run build
+mvn clean package
 ```
-*(In local dev, `frontend/.env.example` points to `http://localhost:8080/api/v1`.)*
+
+*(Pass `-DskipTests` only if tests were already executed separately.)*
 
 ---
 
-## Architecture & Planning Documentation
+## Supporting Documentation
 
 1. [Project Requirements & Scope Analysis](docs/project-requirements.md)
 2. [System Architecture & Project Structure](docs/system-architecture.md)
@@ -190,6 +378,9 @@ VITE_API_BASE_URL="https://<your-api-host>/api/v1" npm run build
 
 ## Security Notes
 
-- **Never commit `.env` or any `.env.*` environment secret files to Git.** Only `.env.example` templates belong in version control.
-- Database credentials, `APP_JWT_SECRET`, and initial admin credentials (`APP_ADMIN_*`) are injected strictly via environment variables; admin passwords are hashed using `BCryptPasswordEncoder(10)` at bootstrap.
-- Production profiles disable SQL logging (`show-sql: false`), require non-localhost `APP_CORS_ALLOWED_ORIGINS` and explicit `DB_URL`, and expose only `/actuator/health` with `show-details: never`.
+- **Never commit `.env` or any `.env.*` secret files to Git.** Only `.env.example` templates belong in version control.
+- **JWT secret requirements**: `JwtService` requires `APP_JWT_SECRET` to be a valid Base64-encoded key decoding to at least 32 bytes (256 bits) for HS256 token signing.
+- **Database credentials**: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and `POSTGRES_PASSWORD` are supplied exclusively via environment variables (`docker-compose.yml` fails fast if `POSTGRES_PASSWORD` is unset).
+- **Admin bootstrap credentials**: `APP_ADMIN_EMAIL`, `APP_ADMIN_PASSWORD`, and `APP_ADMIN_FULL_NAME` are read from environment variables at startup (never stored in SQL migrations).
+- **Password hashing**: Customer and bootstrapped admin passwords are hashed using `BCryptPasswordEncoder(10)`.
+- **Production profile protections**: `application.yml` defaults to `prod` (`application-prod.yml`), which disables SQL logging (`show-sql: false`), requires an explicit `DB_URL`, prohibits wildcard (`*`) or `localhost`/`127.0.0.1` origins in `APP_CORS_ALLOWED_ORIGINS` (`CorsConfig`), and exposes only `/actuator/health` with `show-details: never`.
